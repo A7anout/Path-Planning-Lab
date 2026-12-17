@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "path-planning-lab",
+  "main": "src/main.py",
+  // Set to the date this project was created.
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["python_workers"],
+  "assets": {
+    "directory": "./public",
+    // Only API calls run the Worker; every other URL is served from ./public.
+    "run_worker_first": ["/api/*"]
+  }
+}

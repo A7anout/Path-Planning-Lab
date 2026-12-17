@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Path Planning Lab: BFS vs Dijkstra vs A*</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 class="title-tab">🤖 Path Planning Lab: BFS vs Dijkstra vs A*</h1>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Controls">
+      <label class="field">Preset
+        <select id="preset">
+          <option value="slide192">Slide 192 example</option>
+          <option value="wall-gap" selected>Wall with a gap</option>
+          <option value="random">Random 25% walls</option>
+          <option value="empty">Empty</option>
+        </select>
+      </label>
+
+      <div class="segmented" role="group" aria-label="Moves">
+        <span>Moves</span>
+        <button class="seg active" data-moves="4">4</button>
+        <button class="seg" data-moves="8">8</button>
+      </div>
+
+      <label class="field">Heuristic (A*)
+        <select id="heuristic">
+          <option value="manhattan" selected>Manhattan</option>
+          <option value="euclidean">Euclidean</option>
+          <option value="overestimate">Overestimate ×3</option>
+        </select>
+      </label>
+
+      <div class="segmented" role="group" aria-label="Paint brush">
+        <span>Brush</span>
+        <button class="brush active" data-brush="wall">Wall</button>
+        <button class="brush" data-brush="mud">Mud</button>
+        <button class="brush" data-brush="erase">Erase</button>
+      </div>
+
+      <div class="buttons">
+        <button id="run" class="primary">Run</button>
+        <button id="pause">Pause</button>
+        <button id="step">Step</button>
+        <button id="reset">Reset</button>
+        <button id="clear">Clear</button>
+      </div>
+
+      <label class="field speed">Speed <output id="speedValue">4×</output>
+        <input id="speed" type="range" min="1" max="20" value="4">
+      </label>
+
+      <label class="check">
+        <input id="showNumbers" type="checkbox"> Show numbers
+      </label>
+
+      <span id="status" class="status" aria-live="polite"></span>
+    </section>
+
+    <p class="hint">
+      Click and drag to draw walls. Drag the robot or goal to move them.
+      <span class="keys">Space = run/pause · S = step · R = reset</span>
+    </p>
+
+    <section class="panels" id="panels">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>BFS</h2>
+          <span class="tag">breadth-first</span>
+          <span class="badge" id="badge-bfs"></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-bfs" aria-label="BFS grid"></canvas>
+        </div>
+        <div class="counters">
+          <span>expanded: <b id="expanded-bfs">0</b></span>
+          <span>cost: <b id="cost-bfs">—</b></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Dijkstra</h2>
+          <span class="tag">cheapest first</span>
+          <span class="badge" id="badge-dijkstra"></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-dijkstra" aria-label="Dijkstra grid"></canvas>
+        </div>
+        <div class="counters">
+          <span>expanded: <b id="expanded-dijkstra">0</b></span>
+          <span>cost: <b id="cost-dijkstra">—</b></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>A*</h2>
+          <span class="tag">guided by a guess</span>
+          <span class="badge" id="badge-astar"></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-astar" aria-label="A-star grid"></canvas>
+        </div>
+        <div class="counters">
+          <span>expanded: <b id="expanded-astar">0</b></span>
+          <span>cost: <b id="cost-astar">—</b></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Results</h2>
+      <table>
+        <thead>
+          <tr><th>Algorithm</th><th>Expanded</th><th>Cost</th><th>Path length</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>BFS</td>
+            <td id="table-expanded-bfs">—</td>
+            <td id="table-cost-bfs">—</td>
+            <td id="table-length-bfs">—</td>
+          </tr>
+          <tr>
+            <td>Dijkstra</td>
+            <td id="table-expanded-dijkstra">—</td>
+            <td id="table-cost-dijkstra">—</td>
+            <td id="table-length-dijkstra">—</td>
+          </tr>
+          <tr>
+            <td>A*</td>
+            <td id="table-expanded-astar">—</td>
+            <td id="table-cost-astar">—</td>
+            <td id="table-length-astar">—</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="legend">
+        <span><i class="sw sw-free"></i>Free (1)</span>
+        <span><i class="sw sw-wall"></i>Wall (255)</span>
+        <span><i class="sw sw-mud"></i>Mud (5)</span>
+        <span><i class="sw sw-visited"></i>Visited</span>
+        <span><i class="sw sw-frontier"></i>Frontier</span>
+        <span><i class="sw sw-current"></i>Current</span>
+        <span><i class="sw sw-path"></i>Path</span>
+        <span><i class="sw sw-start">🤖</i>Start</span>
+        <span><i class="sw sw-goal">1</i>Goal</span>
+      </div>
+    </section>
+
+    <details class="card how">
+      <summary>How it works</summary>
+      <p><b>BFS</b> uses a queue. Cells are opened in the order they were added, so BFS finds the path with the fewest moves. It ignores terrain cost, so it may walk through mud when a longer dry path would be cheaper.</p>
+      <p><b>Dijkstra</b> always opens the cell with the smallest cost so far. That makes it find the cheapest path. It is the same code as A* with a heuristic that always returns zero, so it spreads out in every direction.</p>
+      <p><b>A*</b> orders cells by cost so far plus a guess of the distance left. A good guess pulls the search towards the goal, so fewer cells are expanded. The “overestimate ×3” guess is too big: A* gets fast, but it is no longer guaranteed to find the cheapest path.</p>
+    </details>
+  </main>
+
+  <footer>
+    <p>Made with ❤️ by Ahmed Hanout for Dr. Aida Nasr and Eng. Zeinab Elsayed</p>
+    <p>Introduction to Vision and Robotics · Tanta University · 2026</p>
+    <p><a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/10-1-overview-of-motion-planning/" target="_blank" rel="noopener">slide source</a></p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
